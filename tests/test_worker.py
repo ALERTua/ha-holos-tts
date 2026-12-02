@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from holos_tts import memory, worker
+from holos_tts.config import VERBALIZER_MODELS
 from tests.conftest import make_settings
 
 
@@ -28,6 +29,7 @@ class FakeEngine:
 def fake_worker(monkeypatch):
     FakeVerbalizer.calls = []
     monkeypatch.setattr(worker, "Verbalizer", FakeVerbalizer)
+    monkeypatch.setattr(worker, "GemmaVerbalizer", FakeVerbalizer)
     w = worker.Worker(make_settings())
     w._voices = {"Гаська Шиян": np.zeros(256, dtype=np.float32)}
     w._phonemizer = lambda text: text
@@ -156,13 +158,24 @@ class FakeRecordedVerbalizer(Recorder):
         Recorder.cache_dirs["verbalizer"] = cache_dir
 
 
+class FakeRecordedGemma(Recorder):
+    arguments: tuple[str, int, Path | None] | None = None
+
+    def __init__(self, device="cpu", threads=0, cache_dir=None):
+        super().__init__()
+        Recorder.cache_dirs["verbalizer"] = cache_dir
+        FakeRecordedGemma.arguments = (device, threads, cache_dir)
+
+
 @pytest.fixture
 def empty_worker(monkeypatch):
     Recorder.built = []
     Recorder.cache_dirs = {}
+    FakeRecordedGemma.arguments = None
     monkeypatch.setattr(worker, "Phonemizer", FakePhonemizer)
     monkeypatch.setattr(worker, "HolosEngine", FakeHolosEngine)
     monkeypatch.setattr(worker, "Verbalizer", FakeRecordedVerbalizer)
+    monkeypatch.setattr(worker, "GemmaVerbalizer", FakeRecordedGemma)
 
     def make(**overrides) -> worker.Worker:
         w = worker.Worker(make_settings(**overrides))
@@ -174,7 +187,7 @@ def empty_worker(monkeypatch):
 
 @pytest.mark.parametrize(
     ("name", "built"),
-    [("stress", "FakePhonemizer"), ("engine", "FakeHolosEngine"), ("verbalizer", "FakeRecordedVerbalizer")],
+    [("stress", "FakePhonemizer"), ("engine", "FakeHolosEngine"), ("verbalizer", "FakeRecordedGemma")],
 )
 def test_load_part_loads_only_the_named_model(empty_worker, name, built):
     status = empty_worker().handle(("load_part", name))
@@ -210,7 +223,27 @@ def test_unload_drops_the_three_models_and_the_next_load_builds_them_again(empty
     assert w._voices is voices
 
     assert all(w.handle(("load",))[part] for part in models)
-    assert Recorder.built == ["FakePhonemizer", "FakeHolosEngine", "FakeRecordedVerbalizer"] * 2
+    assert Recorder.built == ["FakePhonemizer", "FakeHolosEngine", "FakeRecordedGemma"] * 2
+
+
+@pytest.mark.parametrize(("model", "built"), [("m2m100", "FakeRecordedVerbalizer"), ("gemma", "FakeRecordedGemma")])
+def test_verbalizer_model_chooses_the_verbalizer(empty_worker, model, built):
+    status = empty_worker(verbalizer_model=model).handle(("load_part", "verbalizer"))
+    assert Recorder.built == [built]
+    assert status["verbalizer"] is True
+
+
+def test_each_value_of_verbalizer_model_has_a_verbalizer_class():
+    assert [worker.verbalizer_class(model).__name__ for model in VERBALIZER_MODELS] == [
+        "Verbalizer",
+        "GemmaVerbalizer",
+    ]
+
+
+def test_gemma_gets_the_device_the_threads_and_the_cache_dir_of_the_settings(empty_worker, tmp_path):
+    w = empty_worker(verbalizer_model="gemma", verbalizer_device="cuda", threads=3, data_dir=tmp_path)
+    w.handle(("load_part", "verbalizer"))
+    assert FakeRecordedGemma.arguments == ("cuda", 3, tmp_path / "cache")
 
 
 def test_load_part_skips_a_verbalizer_that_the_settings_turn_off(empty_worker):

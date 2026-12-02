@@ -50,6 +50,7 @@ def test_defaults():
     assert settings.wyoming_port == 10200
     assert settings.device == "cpu"
     assert settings.verbalizer_device == "cpu"
+    assert settings.verbalizer_model == "gemma"
     assert settings.verbalize is True
     assert settings.web_ui is False
     assert settings.voices_patriotyk is True
@@ -121,6 +122,28 @@ def test_empty_verbalizer_device_follows_the_device():
 def test_verbalizer_device_can_differ_from_device():
     settings = Settings.from_env({"DEVICE": "cuda", "VERBALIZER_DEVICE": "cpu"})
     assert settings.verbalizer_device == "cpu"
+
+
+@pytest.mark.parametrize(
+    ("raw", "model"),
+    [
+        (None, "gemma"),
+        ("", "gemma"),
+        ("  ", "gemma"),
+        ("gemma", "gemma"),
+        ("m2m100", "m2m100"),
+        (" M2M100 ", "m2m100"),
+    ],
+)
+def test_verbalizer_model(raw, model):
+    env = {} if raw is None else {"VERBALIZER_MODEL": raw}
+    assert Settings.from_env(env).verbalizer_model == model
+
+
+@pytest.mark.parametrize("raw", ["m2m", "gemma-int8", "transformers"])
+def test_unknown_verbalizer_model_stops_the_start(raw):
+    with pytest.raises(SettingsError, match="VERBALIZER_MODEL"):
+        Settings.from_env({"VERBALIZER_MODEL": raw})
 
 
 @pytest.mark.parametrize(

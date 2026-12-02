@@ -50,6 +50,8 @@ QUANT_PRECISION_ENTRY = "session.x64quantprecision"
 # idle intra-op threads that spin keep the cores busy between the runs and make each run slower
 SPINNING_ENTRY = "session.intra_op.allow_spinning"
 VNNI_FLAGS = frozenset({"avx_vnni", "avx512_vnni"})
+CPU_PROVIDER = "CPUExecutionProvider"
+CUDA_PROVIDER = "CUDAExecutionProvider"
 
 # the checkpoint table repeats the apostrophe, and TOKEN_IDS keeps its last index as the checkpoint does
 VOCAB = (
@@ -226,20 +228,39 @@ def _needs_quant_precision() -> bool:
     return label.strip() == "flags" and VNNI_FLAGS.isdisjoint(flags.split())
 
 
-def _session_options(ort: ModuleType, threads: int, *, cpu: bool) -> Any:
+def session_options(ort: ModuleType, threads: int, *, cpu: bool) -> Any:
+    """Return the ONNX Runtime session options of the worker models."""
     options = ort.SessionOptions()
     options.log_severity_level = 3
     if threads:
         options.intra_op_num_threads = threads
 
     if cpu:
-        # the arena keeps the buffers of the longest chunk (about 300 MB), with no speed gain
+        # the arena keeps the buffers of the longest request, for HolosTTS about 300 MB, with no speed gain
         options.enable_cpu_mem_arena = False
         options.add_session_config_entry(SPINNING_ENTRY, "0")
         if _needs_quant_precision():
             options.add_session_config_entry(QUANT_PRECISION_ENTRY, "1")
 
     return options
+
+
+def execution_providers(ort: ModuleType, device: str) -> list[str]:
+    """Return the ONNX Runtime providers of ``device``, with the CUDA libraries loaded on cuda."""
+    if device != "cuda":
+        return [CPU_PROVIDER]
+
+    # the CUDA and cuDNN libraries come from pip packages, so ONNX Runtime must load them first
+    ort.preload_dlls()
+    return [CUDA_PROVIDER, CPU_PROVIDER]
+
+
+def require_cuda(session: Any, setting: str, part: str) -> None:
+    """Refuse a session of a cuda setting that ONNX Runtime silently moved to the CPU."""
+    active = session.get_providers()
+    if CUDA_PROVIDER not in active:
+        msg = f"{setting}=cuda, but ONNX Runtime can use only {active} for the {part}. Check the container GPU."
+        raise RuntimeError(msg)
 
 
 def check_manifest(manifest: dict[str, Any]) -> None:
@@ -289,12 +310,7 @@ class HolosEngine:
     ) -> None:
         import onnxruntime as ort  # noqa: PLC0415
 
-        providers = ["CPUExecutionProvider"]
-        if device == "cuda":
-            # the CUDA and cuDNN libraries come from pip packages, so ONNX Runtime must load them first
-            ort.preload_dlls()
-            providers.insert(0, "CUDAExecutionProvider")
-
+        providers = execution_providers(ort, device)
         if cache_dir is not None and (cache_dir / OLD_CACHE_FOLDER).exists():
             LOG.info("Removing the optimized graphs of the older model from %s", cache_dir / OLD_CACHE_FOLDER)
             remove_path(cache_dir / OLD_CACHE_FOLDER)
@@ -309,7 +325,7 @@ class HolosEngine:
         check_manifest(manifest)
         self._max_frames = int(manifest["max_frames"])
 
-        options = _session_options(ort, threads, cpu=device == "cpu")
+        options = session_options(ort, threads, cpu=device == "cpu")
         sessions = {
             stage: ort.InferenceSession(
                 hf_hub_download(MODEL_REPO, f"{bundle}/{manifest[stage]}", revision=MODEL_REVISION),
@@ -318,11 +334,9 @@ class HolosEngine:
             )
             for stage in STAGES
         }
-        for stage, session in sessions.items():
-            active = session.get_providers()
-            if device == "cuda" and "CUDAExecutionProvider" not in active:
-                msg = f"DEVICE=cuda, but ONNX Runtime can use only {active} for the {stage}. Check the container GPU."
-                raise RuntimeError(msg)
+        if device == "cuda":
+            for stage, session in sessions.items():
+                require_cuda(session, "DEVICE", stage)
 
         self._encoder = sessions["encoder"]
         self._prosody = sessions["prosody"]

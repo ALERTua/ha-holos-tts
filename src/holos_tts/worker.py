@@ -17,11 +17,14 @@ import psutil
 from .constants import MODEL_PARTS
 from .engine import HolosEngine, load_voices, order_voices
 from .frontend import Phonemizer, verbalize_sentence
+from .gemma_verbalizer import GemmaVerbalizer
 from .memory import model_loading, release_free_memory
 from .text import needs_verbalization
 from .verbalizer import Verbalizer
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import numpy as np
 
     from .config import Settings
@@ -29,6 +32,12 @@ if TYPE_CHECKING:
 LOG = logging.getLogger(__name__)
 # the property that loads each model, by the name of the model in ``status``
 _PART_PROPERTIES = dict(zip(MODEL_PARTS, ("phonemizer", "engine", "verbalizer"), strict=True))
+
+
+def verbalizer_class(model: str) -> type[Verbalizer | GemmaVerbalizer]:
+    """Return the verbalizer class of a value of ``config.VERBALIZER_MODELS``."""
+    # the lookup runs at each call, so a replacement of a class in this module takes effect
+    return {"m2m100": Verbalizer, "gemma": GemmaVerbalizer}[model]
 
 
 class Worker:
@@ -39,7 +48,7 @@ class Worker:
         self._voices: dict[str, np.ndarray] | None = None
         self._phonemizer: Phonemizer | None = None
         self._engine: HolosEngine | None = None
-        self._verbalizer: Verbalizer | None = None
+        self._verbalizer: Callable[[str], str] | None = None
         self._verbalizer_used = 0.0
 
     @property
@@ -82,14 +91,14 @@ class Worker:
         return self._engine
 
     @property
-    def verbalizer(self) -> Verbalizer | None:
-        """Verbalizer, or None when the settings turn it off."""
+    def verbalizer(self) -> Callable[[str], str] | None:
+        """The verbalizer that VERBALIZER_MODEL names, or None when the settings turn it off."""
         if not self.settings.verbalize:
             return None
 
         if self._verbalizer is None:
             with model_loading():
-                self._verbalizer = Verbalizer(
+                self._verbalizer = verbalizer_class(self.settings.verbalizer_model)(
                     self.settings.verbalizer_device,
                     self.settings.threads,
                     self.settings.cache_dir,
