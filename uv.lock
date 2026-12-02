@@ -345,7 +345,7 @@ wheels = [
 
 [[package]]
 name = "ha-holos-tts"
-version = "2.3.0rc1"
+version = "2.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "ctranslate2" },
