@@ -20,7 +20,7 @@ from .synthesizer import Synthesizer
 from .wyoming_server import TtsEventHandler
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 LOG = logging.getLogger(PROGRAM_NAME)
 
@@ -29,7 +29,7 @@ class _HttpServer(uvicorn.Server):
     """Uvicorn server that leaves the stop signals to ``main``, which stops both servers."""
 
     @contextlib.contextmanager
-    def capture_signals(self) -> Iterator[None]:
+    def capture_signals(self) -> Generator[None]:
         yield
 
 

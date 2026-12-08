@@ -107,7 +107,12 @@ def _write(pretrain: Pretrain, root: Path) -> None:
     try:
         vocab = pretrain._vocab  # noqa: SLF001
         words: list[str] = vocab._id2unit  # noqa: SLF001
-        emb = pretrain._emb.numpy()  # noqa: SLF001
+        tensor = pretrain._emb  # noqa: SLF001
+        if tensor is None:
+            LOG.debug("The pretrain has no vectors, so the server does not save the fast copy")
+            return
+
+        emb = tensor.numpy()
         # the word list file has one word per line, and the copy gives each word its position as the id
         if not words or any(vocab._unit2id.get(word) != index or "\n" in word for index, word in enumerate(words)):  # noqa: SLF001
             LOG.debug("The pretrain vectors do not fit the fast copy, so the server does not save it")

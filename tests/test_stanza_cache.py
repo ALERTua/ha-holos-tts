@@ -275,13 +275,28 @@ def test_matrix_that_does_not_fit_the_word_list_is_not_saved(tmp_path, caplog, s
     assert "does not fit the word list" in caplog.text
 
 
-@pytest.mark.parametrize("name", [None, "missing.pt"])
-def test_without_a_file_the_original_runs_unchanged(tmp_path, spy, name):
+def test_pretrain_without_vectors_is_not_saved(tmp_path, caplog):
+    pretrain = Pretrain(str(make_file(tmp_path / "vectors.pt")))
+    pretrain._vocab = PretrainedWordVocab(WORDS, lang=LANG, idx=IDX, cutoff=CUTOFF, lower=True)
+    pretrain._emb = None
+    root = tmp_path / "cache" / "stanza-pretrain"
+
+    with caplog.at_level(logging.DEBUG, logger=stanza_cache.LOG.name):
+        stanza_cache._write(pretrain, root)
+
+    assert not root.exists()
+    assert "has no vectors" in caplog.text
+
+
+@pytest.mark.parametrize(("name", "error"), [(None, TypeError), ("missing.pt", FileNotFoundError)])
+def test_without_a_file_the_original_runs_unchanged(tmp_path, spy, name, error):
     cache_dir = tmp_path / "cache"
     stanza_cache.install(cache_dir)
-    pretrain = Pretrain(None if name is None else str(tmp_path / name))
+    # stanza refuses a Pretrain with no file name and no vectors, so the test removes the name after the start
+    pretrain = Pretrain(str(tmp_path / "missing.pt"))
+    pretrain.filename = None if name is None else str(tmp_path / name)
 
-    with pytest.raises(FileNotFoundError, match="does not exist"):
+    with pytest.raises(error):
         pretrain.load()
 
     assert spy.calls == 1
