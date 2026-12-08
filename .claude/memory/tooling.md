@@ -6,7 +6,7 @@ metadata:
 ---
 
 - ty is in the `dev` group, so `uv.lock` holds its version. The ty hook is a local hook: `uv run --locked ty check`. The ty-pre-commit hook runs `uv check`, which refuses the conflicting `cpu` and `cuda` extras. CI runs `uv run ty check`.
-- `exclude-newer = "1 week"` in `[tool.uv]` makes uv skip releases younger than a week. An upgrade can therefore keep an older version than the newest one on PyPI.
+- Do not set `exclude-newer` in `[tool.uv]`, because it also refuses a young security fix. `uv sync --upgrade` takes the newest version on PyPI. `cooldown` in `.github/dependabot.yml` delays the version updates and lets the security updates through at once.
 - CI installs with `uv sync --locked --extra cpu`, so a `uv.lock` that does not agree with `pyproject.toml` stops CI.
 - `[tool.ty.environment]` sets `python-platform = "linux"`, because the server runs on Linux. On Windows, ty types `multiprocessing.Pipe` as `PipeConnection` and reports errors that do not exist on Linux.
 - `[tool.ty.src]` includes `src` only. The tests use fakes and wrong values on purpose.

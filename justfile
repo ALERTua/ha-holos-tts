@@ -23,7 +23,7 @@ url := "http://127.0.0.1:" + http_port
 install:
     uv sync --all-groups --extra cpu
 
-# Update the dependencies in uv.lock to the newest allowed versions (older than a week) and install them
+# Update the dependencies in uv.lock to the newest versions and install them
 upgrade:
     uv sync --all-groups --extra cpu --upgrade
 
