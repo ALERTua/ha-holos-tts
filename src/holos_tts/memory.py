@@ -14,7 +14,7 @@ import sys
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 M_MMAP_THRESHOLD = -3
 # a buffer of this size or bigger gets its own mapping
@@ -50,7 +50,7 @@ def release_free_memory() -> None:
 
 
 @contextlib.contextmanager
-def model_loading() -> Iterator[None]:
+def model_loading() -> Generator[None]:
     """Load a model with the small mapping threshold, then go back to the fast threshold and free the buffers."""
     set_mmap_threshold(LOAD_MMAP_THRESHOLD)
     try:
