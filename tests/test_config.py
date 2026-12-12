@@ -50,7 +50,7 @@ def test_defaults():
     assert settings.wyoming_port == 10200
     assert settings.device == "cpu"
     assert settings.verbalizer_device == "cpu"
-    assert settings.verbalizer_model == "gemma"
+    assert settings.verbalizer_model == "lilnormalizer"
     assert settings.verbalize is True
     assert settings.web_ui is False
     assert settings.voices_patriotyk is True
@@ -127,9 +127,11 @@ def test_verbalizer_device_can_differ_from_device():
 @pytest.mark.parametrize(
     ("raw", "model"),
     [
-        (None, "gemma"),
-        ("", "gemma"),
-        ("  ", "gemma"),
+        (None, "lilnormalizer"),
+        ("", "lilnormalizer"),
+        ("  ", "lilnormalizer"),
+        ("lilnormalizer", "lilnormalizer"),
+        (" LilNormalizer ", "lilnormalizer"),
         ("gemma", "gemma"),
         ("m2m100", "m2m100"),
         (" M2M100 ", "m2m100"),
@@ -140,7 +142,7 @@ def test_verbalizer_model(raw, model):
     assert Settings.from_env(env).verbalizer_model == model
 
 
-@pytest.mark.parametrize("raw", ["m2m", "gemma-int8", "transformers"])
+@pytest.mark.parametrize("raw", ["m2m", "gemma-int8", "lil", "transformers"])
 def test_unknown_verbalizer_model_stops_the_start(raw):
     with pytest.raises(SettingsError, match="VERBALIZER_MODEL"):
         Settings.from_env({"VERBALIZER_MODEL": raw})
