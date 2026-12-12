@@ -23,8 +23,9 @@ SENTENCE_END_MARKS = ".?!:…"
 _SENTENCE_END = re.compile(rf"(?<=[{SENTENCE_END_MARKS}])\s+")
 _LINE_WITHOUT_END = re.compile(r"(\w[^.,!:?…\-\s]?)[ \t]*\n+")
 
-# only text with numbers, symbols, Latin or acronyms goes to the slow verbalizer, which can change plain words
-_NEEDS_VERBALIZER = re.compile(r"[\d%№°$€£₴§&@#=/<>²³¹¼-¾⁰-₟⅐-↋]|[A-Za-z]|\b[А-ЯІЇЄҐ]{2,}\b")
+# only text with numbers, symbols, Latin or acronyms goes to the slow verbalizer, which can change plain words;
+# an acronym is a word with a second capital letter, as ЗСУ or БпЛА
+_NEEDS_VERBALIZER = re.compile(r"[\d%№°$€£₴§&@#=/<>²³¹¼-¾⁰-₟⅐-↋]|[A-Za-z]|\b[А-ЯІЇЄҐ][а-яіїєґ]*[А-ЯІЇЄҐ]")
 
 # a longer sentence splits at commas, then at spaces (engine.split_phonemes keeps each model pass under 25 s)
 MAX_SENTENCE_CHARS = 150
