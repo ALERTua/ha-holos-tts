@@ -30,6 +30,7 @@ def fake_worker(monkeypatch):
     FakeVerbalizer.calls = []
     monkeypatch.setattr(worker, "Verbalizer", FakeVerbalizer)
     monkeypatch.setattr(worker, "GemmaVerbalizer", FakeVerbalizer)
+    monkeypatch.setattr(worker, "LilVerbalizer", FakeVerbalizer)
     w = worker.Worker(make_settings())
     w._voices = {"Гаська Шиян": np.zeros(256, dtype=np.float32)}
     w._phonemizer = lambda text: text
@@ -167,6 +168,10 @@ class FakeRecordedGemma(Recorder):
         FakeRecordedGemma.arguments = (device, threads, cache_dir)
 
 
+class FakeRecordedLil(FakeRecordedGemma):
+    pass
+
+
 @pytest.fixture
 def empty_worker(monkeypatch):
     Recorder.built = []
@@ -176,6 +181,7 @@ def empty_worker(monkeypatch):
     monkeypatch.setattr(worker, "HolosEngine", FakeHolosEngine)
     monkeypatch.setattr(worker, "Verbalizer", FakeRecordedVerbalizer)
     monkeypatch.setattr(worker, "GemmaVerbalizer", FakeRecordedGemma)
+    monkeypatch.setattr(worker, "LilVerbalizer", FakeRecordedLil)
 
     def make(**overrides) -> worker.Worker:
         w = worker.Worker(make_settings(**overrides))
@@ -187,7 +193,7 @@ def empty_worker(monkeypatch):
 
 @pytest.mark.parametrize(
     ("name", "built"),
-    [("stress", "FakePhonemizer"), ("engine", "FakeHolosEngine"), ("verbalizer", "FakeRecordedGemma")],
+    [("stress", "FakePhonemizer"), ("engine", "FakeHolosEngine"), ("verbalizer", "FakeRecordedLil")],
 )
 def test_load_part_loads_only_the_named_model(empty_worker, name, built):
     status = empty_worker().handle(("load_part", name))
@@ -223,10 +229,17 @@ def test_unload_drops_the_three_models_and_the_next_load_builds_them_again(empty
     assert w._voices is voices
 
     assert all(w.handle(("load",))[part] for part in models)
-    assert Recorder.built == ["FakePhonemizer", "FakeHolosEngine", "FakeRecordedGemma"] * 2
+    assert Recorder.built == ["FakePhonemizer", "FakeHolosEngine", "FakeRecordedLil"] * 2
 
 
-@pytest.mark.parametrize(("model", "built"), [("m2m100", "FakeRecordedVerbalizer"), ("gemma", "FakeRecordedGemma")])
+@pytest.mark.parametrize(
+    ("model", "built"),
+    [
+        ("m2m100", "FakeRecordedVerbalizer"),
+        ("gemma", "FakeRecordedGemma"),
+        ("lilnormalizer", "FakeRecordedLil"),
+    ],
+)
 def test_verbalizer_model_chooses_the_verbalizer(empty_worker, model, built):
     status = empty_worker(verbalizer_model=model).handle(("load_part", "verbalizer"))
     assert Recorder.built == [built]
@@ -237,6 +250,7 @@ def test_each_value_of_verbalizer_model_has_a_verbalizer_class():
     assert [worker.verbalizer_class(model).__name__ for model in VERBALIZER_MODELS] == [
         "Verbalizer",
         "GemmaVerbalizer",
+        "LilVerbalizer",
     ]
 
 
