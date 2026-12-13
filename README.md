@@ -166,16 +166,16 @@ The three models got the same 102 test sentences in 15 classes, for example time
 
 The `gemma` model can invent numbers in a long list of numbers, for example "один, два, один, чотири" for "1, 2, 3, 4". The speech then sounds plausible but is wrong. `lilnormalizer` read all 6 long lists of the test correctly.
 
-The three models also got the 100 most used announcements of one home with Home Assistant. These announcements come from 2569 announcements over 19 months, for example power outage times, temperatures, CO2 levels, test messages and short English phrases. 22 of them are a morning greeting with the day of the war, for example "Сьогодні 1495 день війни".
+The three models also got 100 real announcements of a Home Assistant installation. These are the 100 most frequent message templates of 2569 announcements over 19 months. They hold times and durations, dates, sensor values such as temperature, humidity, CO2 and power, and short English text. 22 of them hold an ordinal number in digits without its ending, for example "3 день" for "третій день".
 
 | | `m2m100` | `gemma` | `lilnormalizer` |
 |---|---|---|---|
-| Errors in 78 announcements without the day of the war | 11 | 7 | 3, two of them in English test phrases |
-| Morning greetings with a correct ordinal day, of 22 | 18 | 9 | 0 |
+| Errors in 78 announcements without such ordinal numbers | 11 | 7 | 3, two of them in English text |
+| Ordinal numbers without an ending, read correctly, of 22 | 18 | 9 | 0 |
 | Lost or invented numbers | 0 | 2 | 0 |
-| English phrases, for example "Time to feed the cats" | translated into Ukrainian | read as English, sometimes garbled | read as English, a long sentence garbled |
+| English text | translated into Ukrainian | read as English, sometimes garbled | read as English, a long sentence garbled |
 
-`lilnormalizer` reads a bare number before a noun as a count, also for a number that means an order. For example, "Сьогодні 1495 день війни" becomes "тисяча чотириста дев'яносто п'ять днів війни". Write the ending of the ordinal in the text of the automation: "1495-й день війни" becomes "тисяча чотириста дев'яносто п'ятий день війни".
+`lilnormalizer` reads a number without an ending before a noun as a count, also for a number that means an order. For example, "Сьогодні 3 день" becomes "Сьогодні три дні". Write the ending of the ordinal in the text: "Сьогодні 3-й день" becomes "Сьогодні третій день".
 
 ## Loudness
 
@@ -416,7 +416,7 @@ Returns `{"status": "ok", ...}` and the state of the model process under the key
 
 ## Limits
 
-- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer reads a bare ordinal number as a count, for example "1495 день" as "тисяча чотириста дев'яносто п'ять днів". Write "1495-й день" instead. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
+- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer reads an ordinal number without its ending as a count, for example "3 день" as "три дні". Write "3-й день" instead. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
 - The models of patriotyk use the Ukrainian language only.
 
 ## Development
