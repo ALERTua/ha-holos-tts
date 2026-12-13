@@ -166,6 +166,17 @@ The three models got the same 102 test sentences in 15 classes, for example time
 
 The `gemma` model can invent numbers in a long list of numbers, for example "один, два, один, чотири" for "1, 2, 3, 4". The speech then sounds plausible but is wrong. `lilnormalizer` read all 6 long lists of the test correctly.
 
+The three models also got 100 real announcements of a Home Assistant installation. These are the 100 most frequent message templates of 2569 announcements over 19 months. They hold times and durations, dates, sensor values such as temperature, humidity, CO2 and power, and short English text. 22 of them hold an ordinal number in digits without its ending, for example "3 день" for "третій день".
+
+| | `m2m100` | `gemma` | `lilnormalizer` |
+|---|---|---|---|
+| Errors in 78 announcements without such ordinal numbers | 11 | 7 | 3, two of them in English text |
+| Ordinal numbers without an ending, read correctly, of 22 | 18 | 9 | 0 |
+| Lost or invented numbers | 0 | 2 | 0 |
+| English text | translated into Ukrainian | read as English, sometimes garbled | read as English, a long sentence garbled |
+
+`lilnormalizer` reads a number without an ending before a noun as a count, also for a number that means an order. For example, "Сьогодні 3 день" becomes "Сьогодні три дні". Write the ending of the ordinal in the text: "Сьогодні 3-й день" becomes "Сьогодні третій день".
+
 ## Loudness
 
 The HolosTTS model speaks at about −25 LUFS, which is about 9 LU quieter than the old StyleTTS2 server. The server therefore brings each piece of speech to the loudness of `TARGET_LOUDNESS`, −16 LUFS by default, with the meter of ITU-R BS.1770-4. A peak limiter keeps each sample at or below −2 dBFS. On the measured voices, the true peak stayed at or below −1.3 dBFS, also after an MP3 encode, and the voices came out within 0.3 LU of −16 LUFS.
@@ -405,7 +416,7 @@ Returns `{"status": "ok", ...}` and the state of the model process under the key
 
 ## Limits
 
-- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
+- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer reads an ordinal number without its ending as a count, for example "3 день" as "три дні". Write "3-й день" instead. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
 - The models of patriotyk use the Ukrainian language only.
 
 ## Development
