@@ -14,7 +14,7 @@ The server gives two interfaces:
 
 Before speech, the server prepares the text in three steps:
 
-1. A verbalizer model writes numbers, dates, units and acronyms as words. For example, "о 15:30, -3°C" becomes "о пʼятнадцятій тридцять, мінус три градуси Цельсія". Only the sentences with digits, symbols, Latin letters or acronyms go to the verbalizer. `VERBALIZER_MODEL` chooses one of two verbalizer models. See "Verbalizer models".
+1. A verbalizer model writes numbers, dates, units and acronyms as words. For example, "о 15:30, -3°C" becomes "о пʼятнадцятій тридцять, мінус три градуси Цельсія". Only the sentences with digits, symbols, Latin letters or acronyms go to the verbalizer. `VERBALIZER_MODEL` chooses one of three verbalizer models. See "Verbalizer models".
 2. A stress model puts the stress marks.
 3. A phonemizer converts the text to the phonemes of the model.
 
@@ -45,12 +45,12 @@ The container keeps all its files in `/data`. The file docker-compose.yml mounts
 
 | Folder | What it holds |
 |---|---|
-| `/data/huggingface` | The models that the server downloads from Hugging Face. The verbalizer is 0.6 GB of them, or 1.9 GB with `VERBALIZER_MODEL=m2m100`. |
+| `/data/huggingface` | The models that the server downloads from Hugging Face. The verbalizer is 50 MB of them, 0.4 GB with `VERBALIZER_MODEL=gemma`, or 1.9 GB with `VERBALIZER_MODEL=m2m100`. |
 | `/data/stanza` | The stress model that the server downloads. |
 | `/data/cache` | Fast copies that the server makes from the downloaded models on the first start. |
 | `/data/voices` | Your extra voices. See "Your own voices". |
 
-The downloaded models take about 1.2 GB in `huggingface` and `stanza` together. The cache takes about 100 MB. The total is about 1.3 GB. With `VERBALIZER_MODEL=m2m100`, the models take about 2.5 GB, the cache about 570 MB, and the total is about 3.1 GB.
+The downloaded models take about 0.85 GB in `huggingface` and `stanza` together. The cache takes about 100 MB. The total is about 0.95 GB. With `VERBALIZER_MODEL=gemma`, the models take about 1.2 GB, and the total is about 1.3 GB. With `VERBALIZER_MODEL=m2m100`, the models take about 2.5 GB, the cache about 570 MB, and the total is about 3.1 GB.
 
 <details>
 <summary>What the cache holds</summary>
@@ -58,7 +58,7 @@ The downloaded models take about 1.2 GB in `huggingface` and `stanza` together. 
 The cache holds two parts:
 
 - A fast copy of the vectors of the stress model, about 100 MB.
-- With `VERBALIZER_MODEL=m2m100`, an int8 copy of the verbalizer, about 470 MB. The `gemma` verbalizer needs no copy.
+- With `VERBALIZER_MODEL=m2m100`, an int8 copy of the verbalizer, about 470 MB. The `lilnormalizer` and `gemma` verbalizers need no copy.
 
 You can delete the folder `/data/cache`. The server makes the copies again when it loads the models. Version 1 also kept an optimized graph of the speech model in `/data/cache/onnx`. Version 2 removes that folder at the first start.
 
@@ -145,25 +145,26 @@ The server splits a sentence longer than 150 characters at commas, then at space
 
 `VERBALIZER_MODEL` chooses the model that writes numbers, dates, units and Latin words as Ukrainian words:
 
-- `gemma` (default): [gemma-3-270m-uk-verbalizer](https://huggingface.co/skypro1111/gemma-3-270m-uk-verbalizer), its original float32 ONNX model in ONNX Runtime. Its license is the [Gemma Terms of Use](https://ai.google.dev/gemma/terms), not an open-source license. When the server downloads this model, you accept these terms and the [Gemma Prohibited Use Policy](https://ai.google.dev/gemma/prohibited_use_policy). Set `VERBALIZER_MODEL=m2m100` if you do not accept them.
-- `m2m100`: [m2m100-ukr-verbalization](https://huggingface.co/skypro1111/m2m100-ukr-verbalization) in CTranslate2, MIT license. It was the only verbalizer of the versions before this setting.
+- `lilnormalizer` (default): [lilnormalizer-uk](https://huggingface.co/skypro1111/lilnormalizer-uk), its float32 ONNX models in ONNX Runtime, Apache-2.0 license. A small model of 12.7 million parameters finds each part of the sentence that needs words, for example a number or a unit, and writes words only for these parts. The rest of the sentence stays as it is.
+- `gemma`: [gemma-3-270m-uk-verbalizer](https://huggingface.co/skypro1111/gemma-3-270m-uk-verbalizer), its original float32 ONNX model in ONNX Runtime. Its license is the [Gemma Terms of Use](https://ai.google.dev/gemma/terms), not an open-source license. When the server downloads this model, you accept these terms and the [Gemma Prohibited Use Policy](https://ai.google.dev/gemma/prohibited_use_policy).
+- `m2m100`: [m2m100-ukr-verbalization](https://huggingface.co/skypro1111/m2m100-ukr-verbalization) in CTranslate2, MIT license. It was the only verbalizer of the versions before 2.3.
 
-The same author made both models. He does not plan to work on `m2m100` again, and he recommends `gemma` instead. See the [discussion](https://huggingface.co/skypro1111/m2m100-ukr-verbalization/discussions/1) on Hugging Face. For this reason, `gemma` is the default. `m2m100` stays as a choice until a later version deprecates it.
+The same author made the three models, and he recommends `lilnormalizer` in a [discussion](https://huggingface.co/skypro1111/gemma-3-270m-uk-verbalizer/discussions/2) on Hugging Face. `gemma` and `m2m100` stay as choices until a later version deprecates them.
 
-Both models got the same 102 test sentences in 15 classes, for example times, dates, money, units, phone numbers, acronyms, Latin words, Roman numerals and messages of Home Assistant. An error is a change that a listener hears: a wrong case, a wrong number, a lost or added word, a cut end of the text, or an invented word.
+The three models got the same 102 test sentences in 15 classes, for example times, dates, money, units, phone numbers, acronyms, Latin words, Roman numerals and messages of Home Assistant. An error is a change that a listener hears: a wrong case, a wrong number, a lost or added word, a cut end of the text, or an invented word.
 
-| | `m2m100` | `gemma` |
-|---|---|---|
-| Errors in 96 sentences without long number lists | 14 | 5 |
-| Errors in 6 long number lists, for example "1, 2, …, 30" or a schedule | 3 | 6 |
-| Latin words and e-mail addresses | stay as they are | read as words |
-| Units such as dB and kPa | sometimes a wrong or an invented word | read correctly |
-| Download | 1.9 GB | 0.6 GB |
-| RAM of the model | about 0.5 GB | about 0.6 GB |
-| Load time, Intel N100 with 3 threads | 1.4 s | 3.4 s |
-| Median time of one sentence on the same N100 | 0.64 s | 0.75 s |
+| | `m2m100` | `gemma` | `lilnormalizer` |
+|---|---|---|---|
+| Errors in 96 sentences without long number lists | 13 | 4 | 1 |
+| Errors in 6 long number lists, for example "1, 2, …, 30" or a schedule | 3 | 6 | 0 |
+| Latin words and e-mail addresses | stay as they are | read as words | read as words |
+| Units such as dB and kPa | sometimes a wrong or an invented word | read correctly | read correctly |
+| Download | 1.9 GB | 0.4 GB | 50 MB |
+| RAM of the model | about 0.5 GB | about 0.6 GB | about 0.1 GB |
+| Load time, Intel N100 with 3 threads | 1.8 s | 3.2 s | 0.5 s |
+| Median time of one sentence on the same N100 | 0.74 s | 0.91 s | 0.10 s |
 
-The `gemma` model can invent numbers in a long list of numbers, for example "один, два, один, чотири" for "1, 2, 3, 4". The speech then sounds plausible but is wrong. A split of the list into short parts does not prevent this. Set `VERBALIZER_MODEL=m2m100` when your texts have schedules, lists of house numbers or other long number lists.
+The `gemma` model can invent numbers in a long list of numbers, for example "один, два, один, чотири" for "1, 2, 3, 4". The speech then sounds plausible but is wrong. `lilnormalizer` read all 6 long lists of the test correctly.
 
 ## Loudness
 
@@ -204,14 +205,14 @@ The file [.env.example](.env.example) explains each setting in plain words.
 | `VOICES_MORKON` | `1` | `1` adds the 29 CC0 voices of Morkon. `0` removes them, and the server does not download their file. See "Voices". | Set `0` when you do not want these voices in the voice list of Home Assistant. |
 | `DEFAULT_SPEED` | `1.0` | Speed of the Wyoming speech, and of OpenAI requests without a speed. The range is `0.7` to `1.3`, the same as in the HolosTTS demo. A value outside the range stops the server. | Change it when the speech is too fast or too slow. The Wyoming protocol has no speed field. |
 | `TARGET_LOUDNESS` | `-16` | Loudness of the speech in LUFS, from `-30` to `-14`. `0` keeps the level of the model, about −25 LUFS. A value outside the range stops the server. See "Loudness". | Raise it, at most to `-14`, when the speech is quieter than other sounds of your speakers. Lower it when it is louder. |
-| `VERBALIZE` | `1` | `1` writes numbers, dates, units and acronyms as words before the speech. `0` turns the verbalizer off. `AUTO_USE_VERBALIZER` is the old name. The server reads it when `VERBALIZE` is not set. | Set `0` only when your texts have no digits or symbols. Then the server does not download the verbalizer (0.6 GB, or 1.9 GB with `VERBALIZER_MODEL=m2m100`) and saves about 0.6 GB of memory, or 0.5 GB with `m2m100`. |
-| `VERBALIZER_MODEL` | `gemma` | The verbalizer model: `gemma` or `m2m100`. Another value stops the server. See "Verbalizer models". | Set `m2m100` when your texts have long lists of numbers, such as schedules, or when you do not accept the Gemma Terms of Use. |
+| `VERBALIZE` | `1` | `1` writes numbers, dates, units and acronyms as words before the speech. `0` turns the verbalizer off. `AUTO_USE_VERBALIZER` is the old name. The server reads it when `VERBALIZE` is not set. | Set `0` only when your texts have no digits or symbols. Then the server does not download the verbalizer (50 MB, 0.4 GB with `VERBALIZER_MODEL=gemma`, or 1.9 GB with `VERBALIZER_MODEL=m2m100`) and saves about 0.1 GB of memory, 0.6 GB with `gemma`, or 0.5 GB with `m2m100`. |
+| `VERBALIZER_MODEL` | `lilnormalizer` | The verbalizer model: `lilnormalizer`, `gemma` or `m2m100`. Another value stops the server. See "Verbalizer models". | Keep the default. Set `gemma` or `m2m100` only to compare the readings of the older models. |
 | *Models and memory* | | | |
 | `DEVICE` | `cpu` | Where the speech model runs: `cpu` or `cuda`. The CPU image sets `cpu`. The CUDA image sets `cuda`. | Leave it. Choose the image tag that fits your hardware. The CPU image cannot use `cuda`. |
 | `VERBALIZER_DEVICE` | the value of `DEVICE` | Where the verbalizer runs: `cpu` or `cuda`. | In the CUDA image, set `cpu` to keep the verbalizer off the GPU, for example when the GPU has little free memory. |
 | `PRELOAD` | `1` | `1`: at start, the server loads the models one at a time in the background. A request during this load does not wait for the end of the load. It loads the models that its text needs. `0`: the models load at the first request. The model process and the voice list still start with the server. | Keep `1`, so the first request is fast and the downloads of the first start finish early. Set `0` to keep the models out of memory until the first request. |
 | `UNLOAD_AFTER_SECONDS` | `0` | Seconds without requests, after which the server unloads the models. `0` never unloads. The model process stays with its libraries. In the CPU image it keeps about 0.44 GB, and the next request takes about 3.5 s instead of about 1.3 s. In the CUDA image it keeps about 1.8 GB, and the next request takes about 7.4 s instead of about 0.5 s. | Set it, for example to `600`, when the host needs the memory for other work. See "Memory and speed". |
-| `VERBALIZER_UNLOAD_AFTER_SECONDS` | `0` | Seconds without use, after which the server unloads only the verbalizer. `0` keeps it loaded once it is loaded. When the value is above 0, `PRELOAD` and the warm-up skip the verbalizer. | Set it to give back about 0.6 GB (0.5 GB with `VERBALIZER_MODEL=m2m100`) when most of your texts have no digits or symbols. Use a value below `UNLOAD_AFTER_SECONDS`. |
+| `VERBALIZER_UNLOAD_AFTER_SECONDS` | `0` | Seconds without use, after which the server unloads only the verbalizer. `0` keeps it loaded once it is loaded. When the value is above 0, `PRELOAD` and the warm-up skip the verbalizer. | Set it to give back about 0.1 GB (0.6 GB with `VERBALIZER_MODEL=gemma`, 0.5 GB with `VERBALIZER_MODEL=m2m100`) when most of your texts have no digits or symbols. Use a value below `UNLOAD_AFTER_SECONDS`. |
 | *CPU* | | | |
 | `THREADS` | `0` | CPU threads for each model. `0` uses the CPU limit of the container, rounded up, or the number of pinned cores, whichever is smaller. For example, `--cpus 4` gives 4 threads, and `--cpuset-cpus=1-3` (CPU pinning in Unraid) gives 3 threads. Without a limit and without pinning, it uses all cores. The server reads the limit on hosts with cgroup v2. | Set it when the host runs other heavy work, or when you want the server to use fewer cores. |
 | *Paths* | | | |
@@ -285,7 +286,7 @@ Some x86 CPUs have no VNNI instructions, for example the Intel Core i5-10400. On
 <details>
 <summary>Measured memory and speed</summary>
 
-Measured in containers on an Intel Core i9-13900HX and an RTX 4090 Laptop GPU, with `VERBALIZER_MODEL=m2m100`. The `gemma` verbalizer needs about 0.1 GB more RAM. The text is "Пральна машина закінчила роботу о 15:30. Температура на вулиці -3°C, вологість 87%.", about 9 seconds of speech with the voice `Speaker_67`.
+Measured in containers on an Intel Core i9-13900HX and an RTX 4090 Laptop GPU, with `VERBALIZER_MODEL=m2m100`. The `gemma` verbalizer needs about 0.1 GB more RAM, and the `lilnormalizer` verbalizer about 0.4 GB less. The text is "Пральна машина закінчила роботу о 15:30. Температура на вулиці -3°C, вологість 87%.", about 9 seconds of speech with the voice `Speaker_67`.
 
 | | CPU image | CUDA image |
 |---|---|---|
@@ -305,7 +306,7 @@ RAM of each part in the CPU image, from separate measurements:
 | Part | RAM |
 |---|---|
 | Libraries, voices and the model process, always loaded | 0.44 GB |
-| Verbalizer | about 0.6 GB (`gemma`), about 0.5 GB (`m2m100`) |
+| Verbalizer | about 0.1 GB (`lilnormalizer`), about 0.6 GB (`gemma`), about 0.5 GB (`m2m100`) |
 | HolosTTS int8 model | about 0.3 GB |
 | Stress model (stanza) | about 0.2 GB |
 
@@ -335,7 +336,7 @@ After an unload, a warm-up loads the models again before the next request. A cal
 <details>
 <summary>The warm-up and the verbalizer</summary>
 
-When `VERBALIZER_UNLOAD_AFTER_SECONDS` is above 0, the warm-up and `PRELOAD` skip the verbalizer. The verbalizer then loads only for a text with digits, symbols, Latin letters or acronyms. This request takes about 3 s more on an Intel N100, and the verbalizer frees about 0.6 GB again after its time. With `VERBALIZER_MODEL=m2m100`, the request takes about 1 s more, and the verbalizer frees about 0.5 GB.
+When `VERBALIZER_UNLOAD_AFTER_SECONDS` is above 0, the warm-up and `PRELOAD` skip the verbalizer. The verbalizer then loads only for a text with digits, symbols, Latin letters or acronyms. This request takes about 0.5 s more on an Intel N100, and the verbalizer frees about 0.1 GB again after its time. With `VERBALIZER_MODEL=gemma`, the request takes about 3 s more, and the verbalizer frees about 0.6 GB. With `VERBALIZER_MODEL=m2m100`, the request takes about 1 s more, and the verbalizer frees about 0.5 GB.
 
 With the default `0`, the verbalizer stays loaded once it is loaded. With `PRELOAD=1`, it is loaded at start. With `PRELOAD=0`, it loads at the first text that needs it.
 
@@ -404,7 +405,7 @@ Returns `{"status": "ok", ...}` and the state of the model process under the key
 
 ## Limits
 
-- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The default `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
+- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
 - The models of patriotyk use the Ukrainian language only.
 
 ## Development
@@ -430,7 +431,8 @@ Most of all, thank you to **Serhiy Stetskovych** ([patriotyk](https://github.com
 | Numbers as words, `VERBALIZER_MODEL=m2m100` | [m2m100-ukr-verbalization](https://huggingface.co/skypro1111/m2m100-ukr-verbalization) and its [CTranslate2 build](https://huggingface.co/skypro1111/m2m100-ukr-verbalization-ct2) | Serhii Kravchenko ([skypro1111](https://huggingface.co/skypro1111)) | MIT |
 | Base of the verbalizer | [M2M100 418M](https://huggingface.co/facebook/m2m100_418M) | Meta AI | MIT |
 | Training text of the verbalizer | [UberText 2.0](https://aclanthology.org/2023.unlp-1.1/) news, [verbalized](https://huggingface.co/datasets/skypro1111/ubertext-2-news-verbalized) | Dmytro Chaplynskyi; Serhii Kravchenko | CC BY 4.0 (dataset) |
-| Numbers as words, `VERBALIZER_MODEL=gemma` (default) | [gemma-3-270m-uk-verbalizer](https://huggingface.co/skypro1111/gemma-3-270m-uk-verbalizer), trained on [uk-text-normalization](https://huggingface.co/datasets/skypro1111/uk-text-normalization) | Serhii Kravchenko ([skypro1111](https://huggingface.co/skypro1111)) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms), and CC BY 4.0 for the dataset |
+| Numbers as words, `VERBALIZER_MODEL=lilnormalizer` (default) | [lilnormalizer-uk](https://huggingface.co/skypro1111/lilnormalizer-uk) and its [ONNX runner](https://github.com/skypro1111/lilnormalizer-uk), trained on [lilnormalizer-uk-dataset](https://huggingface.co/datasets/skypro1111/lilnormalizer-uk-dataset) | Serhii Kravchenko ([skypro1111](https://huggingface.co/skypro1111)) | Apache-2.0 (model), MIT (runner code), CC BY 4.0 (dataset) |
+| Numbers as words, `VERBALIZER_MODEL=gemma` | [gemma-3-270m-uk-verbalizer](https://huggingface.co/skypro1111/gemma-3-270m-uk-verbalizer), trained on [uk-text-normalization](https://huggingface.co/datasets/skypro1111/uk-text-normalization) | Serhii Kravchenko ([skypro1111](https://huggingface.co/skypro1111)) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms), and CC BY 4.0 for the dataset |
 | Base of the gemma verbalizer | [gemma-3-270m-it](https://huggingface.co/google/gemma-3-270m-it) | Google | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 | Stress marks | [ukrainian-word-stress](https://github.com/lang-uk/ukrainian-word-stress) ([fork](https://github.com/patriotyk/ukrainian-word-stress)) | Oleksiy Syvokon, lang-uk; Serhiy Stetskovych | MIT |
 | Stress dictionary | [ukrainian-word-stress-dictionary](https://github.com/lang-uk/ukrainian-word-stress-dictionary), from [«Словники України»](https://lcorp.ulif.org.ua/dictua/) | lang-uk; ULIF of the NAS of Ukraine | not given |
@@ -442,7 +444,7 @@ Most of all, thank you to **Serhiy Stetskovych** ([patriotyk](https://github.com
 
 ## Licenses
 
-This project uses the GPL-3.0 license. The table in "Credits" gives the license of each part that the server downloads or installs. Three parts need care: the voices, the stress model and the default verbalizer `gemma`, which has the Gemma Terms of Use. See "Verbalizer models".
+This project uses the GPL-3.0 license. The table in "Credits" gives the license of each part that the server downloads or installs. Three parts need care: the voices, the stress model and the verbalizer `gemma`, which has the Gemma Terms of Use. See "Verbalizer models".
 
 ### Voice licenses
 

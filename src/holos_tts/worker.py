@@ -18,6 +18,7 @@ from .constants import MODEL_PARTS
 from .engine import HolosEngine, load_voices, order_voices
 from .frontend import Phonemizer, verbalize_sentence
 from .gemma_verbalizer import GemmaVerbalizer
+from .lil_verbalizer import LilVerbalizer
 from .memory import model_loading, release_free_memory
 from .text import needs_verbalization
 from .verbalizer import Verbalizer
@@ -34,10 +35,10 @@ LOG = logging.getLogger(__name__)
 _PART_PROPERTIES = dict(zip(MODEL_PARTS, ("phonemizer", "engine", "verbalizer"), strict=True))
 
 
-def verbalizer_class(model: str) -> type[Verbalizer | GemmaVerbalizer]:
+def verbalizer_class(model: str) -> type[Verbalizer | GemmaVerbalizer | LilVerbalizer]:
     """Return the verbalizer class of a value of ``config.VERBALIZER_MODELS``."""
     # the lookup runs at each call, so a replacement of a class in this module takes effect
-    return {"m2m100": Verbalizer, "gemma": GemmaVerbalizer}[model]
+    return {"m2m100": Verbalizer, "gemma": GemmaVerbalizer, "lilnormalizer": LilVerbalizer}[model]
 
 
 class Worker:

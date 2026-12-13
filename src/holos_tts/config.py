@@ -16,8 +16,9 @@ if TYPE_CHECKING:
 TRUE_VALUES = ("1", "true", "yes", "on", "y", "t")
 FALSE_VALUES = ("0", "false", "no", "off", "n", "f", "")
 DEVICES = ("cpu", "cuda")
-# m2m100 is the CTranslate2 M2M100 verbalizer, gemma is the ONNX build of gemma-3-270m-uk-verbalizer
-VERBALIZER_MODELS = ("m2m100", "gemma")
+# m2m100 is the CTranslate2 M2M100 verbalizer, gemma is the ONNX build of gemma-3-270m-uk-verbalizer,
+# lilnormalizer is the ONNX build of lilnormalizer-uk
+VERBALIZER_MODELS = ("m2m100", "gemma", "lilnormalizer")
 # the names that both Python logging and uvicorn accept; the aliases are the other names of logging
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 LOG_LEVEL_ALIASES = {"WARN": "WARNING", "FATAL": "CRITICAL"}
@@ -172,7 +173,7 @@ class Settings:
     data_dir: Path = field(default_factory=lambda: Path("/data"))
     device: str = "cpu"
     verbalizer_device: str = "cpu"
-    verbalizer_model: str = "gemma"
+    verbalizer_model: str = "lilnormalizer"
     default_voice: str = "Speaker_67"
     default_speed: float = 1.0
     target_loudness: float = -16.0
