@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 LOG = logging.getLogger(__name__)
 
 MODEL_REPO = "skypro1111/lilnormalizer-uk"
-MODEL_REVISION = "a9e6f5febef5d05157d62aeaf80ed19bdbb4121e"
+MODEL_REVISION = "bfa01612468fa986d7093ddf3620c4ed31cdc8df"
 CONFIG_FILE = "onnx/config.json"
 GRAPH_FILES = ("onnx/encoder.onnx", "onnx/spans.onnx", "onnx/decoder_step.onnx")
 BOS_ID = 1

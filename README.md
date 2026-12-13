@@ -170,12 +170,14 @@ The three models also got 100 real announcements of a Home Assistant installatio
 
 | | `m2m100` | `gemma` | `lilnormalizer` |
 |---|---|---|---|
-| Errors in 78 announcements without such ordinal numbers | 11 | 7 | 3, two of them in English text |
-| Ordinal numbers without an ending, read correctly, of 22 | 18 | 9 | 0 |
+| Errors in 78 announcements without such ordinal numbers | 11 | 7 | 2 |
+| Ordinal numbers without an ending, read correctly, of 22 | 18 | 9 | 21 |
 | Lost or invented numbers | 0 | 2 | 0 |
-| English text | translated into Ukrainian | read as English, sometimes garbled | read as English, a long sentence garbled |
+| English text | translated into Ukrainian | read as English, sometimes garbled | read as English |
 
-`lilnormalizer` reads a number without an ending before a noun as a count, also for a number that means an order. For example, "Сьогодні 3 день" becomes "Сьогодні три дні". Write the ending of the ordinal in the text: "Сьогодні 3-й день" becomes "Сьогодні третій день".
+The `lilnormalizer` column shows the model version v7. The version v6 of release 2.4.0 made 3 errors in the 78 announcements and read none of the 22 ordinal numbers correctly. Over all 949 different announcements of the same installation, v7 read 320 of 342 days of the war as ordinal numbers, and v6 read none.
+
+`lilnormalizer` v7 reads most numbers without an ending before a singular noun as ordinal numbers: "Сьогодні 3 день" becomes "Сьогодні третій день". It still read 22 of the 342 days of the war as a count. Each of them has a number that ends in 1, for example "1531 день війни." after a date, which becomes "тисяча п'ятсот тридцять один день війни". Sometimes the model reads a count as an ordinal number: "на 10 мегабіт" became "на десятий мегабіт". Write the ending of an ordinal number in the text to be sure: "1531-й день" becomes "тисяча п'ятсот тридцять перший день".
 
 ## Loudness
 
@@ -416,7 +418,7 @@ Returns `{"status": "ok", ...}` and the state of the model process under the key
 
 ## Limits
 
-- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer reads an ordinal number without its ending as a count, for example "3 день" as "три дні". Write "3-й день" instead. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
+- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer can read an ordinal number without its ending as a count, for example "1531 день війни." at the start of a sentence, and a count as an ordinal number, for example "10 мегабіт". Write "1531-й день" for an ordinal number. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
 - The models of patriotyk use the Ukrainian language only.
 
 ## Development
