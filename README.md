@@ -170,16 +170,16 @@ The three models also got 100 real announcements of a Home Assistant installatio
 
 | | `m2m100` | `gemma` | `lilnormalizer` |
 |---|---|---|---|
-| Errors in 78 announcements without such ordinal numbers | 11 | 7 | 3 |
+| Errors in 78 announcements without such ordinal numbers | 11 | 7 | 2 |
 | Ordinal numbers without an ending, read correctly, of 22 | 18 | 9 | 22 |
 | Lost or invented numbers | 0 | 2 | 0 |
 | English text | translated into Ukrainian | read as English, sometimes garbled | read as English |
 
-The `lilnormalizer` column shows the model version v8. The version v7 of release 2.4.1 made 2 errors in the 78 announcements and read 21 of the 22 ordinal numbers correctly. v8 fixed both errors of v7, "на 10 мегабіт" as "на десятий мегабіт" and "протягом 2 хвилини" as "протягом другої хвилини". It made 3 other errors: "до 18:30" as "до вісімнадцятої тридцяти", a mix of cases in "1436 %", and "11.0" as "одинадцять крапка нуль" in a long sentence. The version v6 of release 2.4.0 made 3 errors and read none of the 22 ordinal numbers correctly.
+The `lilnormalizer` column shows the model version v9. Both errors of v9 are a mix of cases after "сягнув" in a CO2 value, for example "сягнув 1284" as "сягнув тисячі двісті вісімдесят чотири". The version v8 of release 2.4.2 made 3 errors: "до 18:30" as "до вісімнадцятої тридцяти", a mix of cases in "1436 %", and "11.0" as "одинадцять крапка нуль" in a long sentence. v9 reads all three correctly, the second in the accusative: "сягнув тисячу чотириста тридцять шість відсотків". The version v7 of release 2.4.1 made 2 errors and read 21 of the 22 ordinal numbers correctly. The version v6 of release 2.4.0 made 3 errors and read none of the 22 ordinal numbers correctly.
 
-Over all 949 different announcements of the same installation, v8 read all 342 days of the war as ordinal numbers, v7 read 320, and v6 read none. `lilnormalizer` v8 reads a number without an ending before a singular noun as an ordinal number: "Сьогодні 3 день" becomes "Сьогодні третій день", and "1531 день війни" becomes "тисяча п'ятсот тридцять перший день війни". It also reads units such as "ватт", "мегабіт" and "градусів" in the correct gender and case more often than v7.
+Over all 949 different announcements of the same installation, v9 and v8 read all 342 days of the war as ordinal numbers, v7 read 320, and v6 read none. `lilnormalizer` reads a number without an ending before a singular noun as an ordinal number: "Сьогодні 3 день" becomes "Сьогодні третій день", and "1531 день війни" becomes "тисяча п'ятсот тридцять перший день війни".
 
-v8 reads a bare hour after "до" as a count more often than v7: "на 3 години до 20." becomes "до двадцяти", and v7 read it as "до двадцятої". With the minutes, both versions read each hour of the day correctly: "до 20:00" becomes "до двадцятої години". Write a time with its minutes, and write the ending of an ordinal number in the text to be sure, for example "1531-й день".
+v9 reads a bare hour after "до" as an hour: "на 3 години до 20." becomes "до двадцятої". v8 read 14 such announcements as a count, for example "до двадцяти". v9 still reads "до 6." as "до шести" and "до 0." as "до нуля". With the minutes, v9 reads each hour of the day correctly: "до 20:00" becomes "до двадцятої". v9 is worse than v8 in one case, a 4-digit number after "сягнув". Of 23 such announcements, v9 reads 5 in the genitive, 8 in the accusative and 10 with a nominative or a mix of cases. v8 reads 17 in the genitive and 6 with a mix of cases. Write a time with its minutes, and write the ending of an ordinal number in the text to be sure, for example "1531-й день".
 
 ## Loudness
 
@@ -420,7 +420,7 @@ Returns `{"status": "ok", ...}` and the state of the model process under the key
 
 ## Limits
 
-- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer can read a bare hour as a count, for example "до 20." as "до двадцяти". Write "до 20:00". It can also read a count as an ordinal number, or the other way. Write "1531-й день" for an ordinal number. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
+- The verbalizer is a neural model. It can choose a wrong grammatical case for a number. The `lilnormalizer` verbalizer can read a bare hour as a count, for example "до 6." as "до шести". Write "до 06:00". It can also read a count as an ordinal number, or the other way. Write "1531-й день" for an ordinal number. The `gemma` verbalizer can also invent numbers in a long list of numbers. See "Verbalizer models".
 - The models of patriotyk use the Ukrainian language only.
 
 ## Development
