@@ -20,7 +20,7 @@ BOS, EOS, BYTE0, FIRST_CHAR = 1, 2, 4, 260
 O, B, I, E, S = range(5)  # noqa: E741 - the names of the BIOES tags
 CHARS = " .,:абвдеиклмнопрстуцяшіїь'0123456789"
 LAYERS, HEADS, HEAD_SIZE, WIDTH = 2, 1, 2, 4
-REVISION = "237133417eabec02b6f044e109554657c4db1c5b"
+REVISION = "f84481d853dfe2719eaa3a0f5d951e4f3c0e0888"
 
 
 def test_a_known_character_is_one_token_and_another_is_its_utf8_bytes():
