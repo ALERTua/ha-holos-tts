@@ -1,60 +1,61 @@
-# Migrating from the StyleTTS2 servers
+# Moving from StyleTTS2 to ha-holos-tts
 
-This guide is for users of the two older projects:
+## From what to what
 
-- [styletts2-ukrainian-openai-tts-api](https://github.com/ALERTua/styletts2-ukrainian-openai-tts-api), the OpenAI-compatible API container.
-- [patriotyk_styletts2_ukrainian_docker](https://github.com/ALERTua/patriotyk_styletts2_ukrainian_docker), the Gradio container behind it.
+| You run now | You move to |
+|---|---|
+| [styletts2-ukrainian-openai-tts-api](https://github.com/ALERTua/styletts2-ukrainian-openai-tts-api): the API container that Home Assistant and Music Assistant talk to. | [ha-holos-tts](https://github.com/ALERTua/ha-holos-tts): one container that does the work of both. |
+| [patriotyk_styletts2_ukrainian_docker](https://github.com/ALERTua/patriotyk_styletts2_ukrainian_docker): the Gradio container that makes the speech for the API container. | |
 
-Both projects are archived and get no more updates. Their images stay on ghcr.io, so a running setup keeps working. ha-holos-tts replaces both containers with one container. It runs the newer [HolosTTS](https://huggingface.co/patriotyk/HolosTTS) model of the same author, Serhiy Stetskovych ([patriotyk](https://github.com/patriotyk)).
+The two old projects are archived. They get no fixes and no updates. Their images stay available, so your current setup keeps working until you move.
 
-## What stays the same
+ha-holos-tts uses HolosTTS, the newer Ukrainian speech model of the same author, Serhiy Stetskovych ([patriotyk](https://github.com/patriotyk)). It needs about 1.5 GB of RAM instead of about 6 GB, and about 1 GB of disk instead of about 20 GB.
 
-- The API listens on port 8000 and has the same paths: `POST /v1/audio/speech` and `GET /v1/audio/voices`. The URL in the [openai_tts](https://github.com/sfortis/openai_tts) integration and in Music Assistant stays the same when the new container uses the same host and port.
-- The `model` field takes any value, so `multi` and `single` still work.
-- The `` ` `` stress mark before a vowel still works, for example ``Зустр`іч``. The server also accepts `+` after the vowel, for example `Зустрі+ч`.
-- These settings keep their names: `HF_TOKEN`, `PUID`, `PGID`, `UV_OVERRIDE` and `UV_EXTRA_INDEX_URL`. The server still reads `AUTO_USE_VERBALIZER` as the old name of `VERBALIZE`.
-- The loudness is about the same. The server brings the speech to −16 LUFS, which is about the level of the old server. `TARGET_LOUDNESS` changes it.
+## What you do not need to change
 
-## What changes
+- The address. The new server answers on the same port 8000 and at the same paths. If you start it on the same host and port, Home Assistant and Music Assistant find it at the old address.
+- The model name in Home Assistant and Music Assistant. The new server accepts any name, also `multi` and `single`.
+- The stress marks in your texts. `` ` `` before a vowel still works, for example ``Зустр`іч``.
+- The loudness. The new server speaks at about the same level as the old one.
 
-- One container instead of two. The Gradio web page is gone. Set `WEB_UI=1` to get a web page at `http://<host>:8000/web/`, where you type a text, choose a voice and listen.
-- The voices are new. The old names, for example "Марина Панас", do not exist. The server answers a request with an unknown voice in the voice of `DEFAULT_VOICE`, and it writes a warning with the list of known voices to its log. Choose a new voice from `GET /v1/audio/voices`, and put its name everywhere you used an old name. See "Voices" in the [README](../README.md#voices).
-- The `verbalize` field of a request has no effect. The setting `VERBALIZE` of the server decides for each request.
-- The speed range is 0.7 to 1.3. The server changes a request speed below 0.7 to 0.7, and above 1.3 to 1.3.
-- A request without `response_format` gets MP3. The old server gave WAV. The server also gives `wav`, `flac`, `opus` and `pcm` when the request asks for them.
-- The server needs much less memory: about 1.5 GB of RAM with all models loaded, instead of about 6 GiB for the Gradio container. The data folder holds about 1 GB with the default settings, instead of about 20 GB.
-- Home Assistant can also use the Wyoming integration on port 10200. Then you need no custom integration. See "Home Assistant" in the [README](../README.md#home-assistant).
+## What you must change
+
+- The voice. The old voices, for example "Марина Панас", are not in the new server. If a request asks for an old voice, the new server speaks with its default voice. Open `http://<host>:8000/v1/audio/voices` to see the new voices. Then put a new voice name in Home Assistant, in Music Assistant, and in each automation or script that names a voice.
+- The speed, if you use a speed below 0.7 or above 1.3. The new server speaks at 0.7 to 1.3 only. It changes a lower or a higher speed to the nearest of these two values.
+
+## What is new
+
+- The Gradio web page is gone. To get a web page where you type a text and listen to it, set `WEB_UI=1`, and open `http://<host>:8000/web/`.
+- Home Assistant can also use the built-in Wyoming integration, on port 10200. Then you do not need the openai_tts custom integration. See "Home Assistant" in the [README](../README.md#home-assistant).
+- When a request does not ask for an audio format, the new server sends MP3. The old server sent WAV.
 
 ## Steps
 
 1. Stop the old containers. In the folder of the old `docker-compose.yml`, run `docker compose down`.
-2. In a new folder, copy [docker-compose.yml](../docker-compose.yml) and [.env.example](../.env.example) of this repository. Rename `.env.example` to `.env`.
-3. Move your settings from the old `.env` into the new `.env`. The table below gives each old setting.
-4. Create the data folder: `mkdir data`. Do not reuse the old data folder, because the new server keeps other files.
-5. Run `docker compose up -d`. The first start downloads the models. The log shows "Models are loaded in advance" when the models are in memory.
-6. Make sure that the server speaks: `curl http://127.0.0.1:8000/v1/audio/speech -H "Content-Type: application/json" -d '{"input": "Привіт! Зараз 7 година ранку."}' -o speech.mp3`.
-7. In Home Assistant and in Music Assistant, change the voice to a name from `http://<host>:8000/v1/audio/voices`. Also change each automation and script that names an old voice.
-8. When the new server works, delete the old data folder (`tts_ukrainian_data` in the old example), the old folder and the old images: `docker image rm ghcr.io/alertua/styletts2-ukrainian-openai-tts-api ghcr.io/alertua/patriotyk_styletts2_ukrainian_docker`.
+2. Make a new folder. Copy [docker-compose.yml](../docker-compose.yml) and [.env.example](../.env.example) of ha-holos-tts into it. Rename `.env.example` to `.env`.
+3. Copy your settings from the old `.env` into the new `.env`. The table below tells what to do with each old setting.
+4. In the new folder, create an empty data folder: `mkdir data`. Do not use the old data folder. The new server keeps other files.
+5. Run `docker compose up -d`. The first start downloads the models, about 1 GB. When the models are ready, the log shows "Models are loaded in advance".
+6. Make sure that the server speaks: `curl http://127.0.0.1:8000/v1/audio/speech -H "Content-Type: application/json" -d '{"input": "Привіт! Зараз 7 година ранку."}' -o speech.mp3`. Then play `speech.mp3`.
+7. Choose a new voice, and put its name in Home Assistant, in Music Assistant, and in your automations.
+8. When all works, delete the old folder with its data folder (`tts_ukrainian_data` in the old example, about 20 GB). Then delete the old images: `docker image rm ghcr.io/alertua/styletts2-ukrainian-openai-tts-api ghcr.io/alertua/patriotyk_styletts2_ukrainian_docker`.
 
-For an NVIDIA GPU, use the image tag `latest-cuda` and uncomment the `deploy` block of `docker-compose.yml`.
+If you have an NVIDIA GPU, use the image tag `latest-cuda`, and remove the `#` signs of the `deploy` block in `docker-compose.yml`.
 
-## Settings
+## Old settings
 
-| Old setting | New setting |
+| Old setting | What to do |
 |---|---|
-| `CONTAINER_PREFIX` | none. The container name is `ha-holos-tts` in `docker-compose.yml`. |
-| `PUID`, `PGID` | the same. The user must be able to write into `./data`. |
-| `HF_TOKEN` | the same. A Docker secret also works, see "Hugging Face token" in the README. |
-| `UVICORN_PORT` | `HTTP_PORT`, the port on the host. |
-| `UVICORN_HOST` | `HTTP_HOST`. Keep the default `0.0.0.0` in Docker. |
-| `AUTO_USE_VERBALIZER` | `VERBALIZE`. The old name still works. |
-| `GRADIO_URL`, `GRADIO_SERVER_NAME`, `GRADIO_SERVER_PORT`, `GRADIO_ANALYTICS_ENABLED` | none. Remove them. |
-| `UV_OVERRIDE`, `UV_EXTRA_INDEX_URL` | the same names. Do not reuse the old override file: it pins PyTorch, and the new server has no PyTorch. Start from [user_requirements.txt.example](../user_requirements.txt.example) of this repository. |
-| `UV_CACHE_DIR` | none. The image sets it to `/data/uv_cache`. |
-| `EXTRA_PACKAGES` | none. Use `UV_OVERRIDE`. |
+| `PUID`, `PGID` | Keep them. The user must be able to write into the `data` folder. |
+| `HF_TOKEN` | Keep it. |
+| `UVICORN_PORT` | Rename it to `HTTP_PORT`. |
+| `UVICORN_HOST` | Rename it to `HTTP_HOST`, or remove it. The default is right for Docker. |
+| `AUTO_USE_VERBALIZER` | Keep it, or rename it to `VERBALIZE`. Both names work. |
+| `UV_OVERRIDE`, `UV_EXTRA_INDEX_URL` | Keep the names, but write a new override file. The old file sets PyTorch versions, and the new server does not use PyTorch. Start from [user_requirements.txt.example](../user_requirements.txt.example) of ha-holos-tts. |
+| `CONTAINER_PREFIX`, `GRADIO_URL`, `GRADIO_SERVER_NAME`, `GRADIO_SERVER_PORT`, `GRADIO_ANALYTICS_ENABLED`, `UV_CACHE_DIR`, `EXTRA_PACKAGES` | Remove them. The new server does not use them. |
 
-The new server has more settings, for example `DEFAULT_VOICE`, `DEFAULT_SPEED` and `UNLOAD_AFTER_SECONDS`. See "Configuration" in the [README](../README.md#configuration).
+The new server has more settings, for example the default voice (`DEFAULT_VOICE`) and the default speed (`DEFAULT_SPEED`). The [README](../README.md#configuration) lists them all.
 
 ## Questions
 
-Open an issue or a discussion in [ha-holos-tts](https://github.com/ALERTua/ha-holos-tts). The old repositories are read-only.
+Ask in [ha-holos-tts](https://github.com/ALERTua/ha-holos-tts/issues). The old projects are read-only and do not accept issues.

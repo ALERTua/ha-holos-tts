@@ -20,7 +20,7 @@ Before speech, the server prepares the text in three steps:
 
 The model runs in ONNX Runtime: an int8 model on the CPU, or a float32 model on an NVIDIA GPU.
 
-If you used the older StyleTTS2 server (styletts2-ukrainian-openai-tts-api with its Gradio container), read [Migrating from the StyleTTS2 servers](docs/migrating-from-styletts2.md).
+If you run the older StyleTTS2 containers (styletts2-ukrainian-openai-tts-api and patriotyk_styletts2_ukrainian_docker), read [Moving from StyleTTS2 to ha-holos-tts](docs/migrating-from-styletts2.md).
 
 ## Quick start
 
