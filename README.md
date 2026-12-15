@@ -91,15 +91,44 @@ The Wyoming protocol has no speed field. Set the speed with `DEFAULT_SPEED`.
 
 ### OpenAI TTS integration
 
-1. Install the [openai_tts](https://github.com/sfortis/openai_tts) custom integration.
-2. Set the URL to `http://<host>:8000/v1/audio/speech`. Leave the API key empty.
-3. Set any model name, a voice from the voice list, and the speed.
+The [openai_tts](https://github.com/sfortis/openai_tts) custom integration is an alternative to the Wyoming integration. It can set the speed for each request. Its versions from 3.10 need Home Assistant 2026.9.1 or later.
 
-The integration sends the voice name "alloy" in some requests. The server does not know this name, so it uses `DEFAULT_VOICE`.
+1. Install openai_tts, for example through HACS.
+2. In Home Assistant, go to Settings > Devices & services > Add integration > OpenAI TTS.
+3. For "Provider", choose "Custom / Self-hosted (any OpenAI-compatible endpoint)".
+4. For "API Endpoint", enter `http://<host>:8000/v1/audio/speech`. Leave "API Key" empty.
+5. Add a TTS agent to the new entry. Give it a "Profile name", for example `Holos`. "Model" can stay `tts-1`, because the server accepts any model name.
+6. Choose a "Voice". The list comes from `GET /v1/audio/voices` of the server.
+7. Keep "Audio format" at `mp3`. The server does not support `aac`, and it answers a request for `aac` with an error.
+
+Home Assistant adds the entity `tts.openai_tts_<profile name>`, for example `tts.openai_tts_holos`. A message can choose its own voice and speed:
+
+```yaml
+action: tts.speak
+target:
+  entity_id: tts.openai_tts_holos
+data:
+  media_player_entity_id: media_player.kitchen
+  message: Пральна машина закінчила роботу о 15:30.
+  options:
+    voice: Гаська Шиян
+    speed: 1.1
+```
+
+- The "Speed" field of the integration takes 0.25 to 4.0. The server speaks at 0.7 to 1.3 only, and it changes a lower or a higher value to the nearest limit.
+- "Normalize audio volume" is on by default. The server already brings each piece of speech to `TARGET_LOUDNESS` (see "Loudness"), so you can turn this option off.
+- If the server does not answer when you add the TTS agent, the "Voice" field becomes a text field with the OpenAI voice `shimmer`. The server does not know such a name and speaks with `DEFAULT_VOICE`. Type a name from `GET /v1/audio/voices` instead.
 
 ### Music Assistant
 
-Add the OpenAI text-to-speech provider. Set the API endpoint to `http://<host>:8000/v1`, with the `/v1` path.
+Music Assistant has the provider "OpenAI Text-to-speech". It is in the alpha stage, and Music Assistant does not load it by default.
+
+1. In Music Assistant, add the provider "OpenAI Text-to-speech".
+2. For "API endpoint", enter `http://<host>:8000/v1`. The provider adds `/audio/speech` and `/audio/voices` to it.
+3. Leave "API key" empty. "Model" can stay `tts-1`. Keep "Audio format" at `mp3`, because the server does not support `aac`.
+4. Leave "Voices" empty. The provider reads the voices from `GET /v1/audio/voices` when it loads, and it shows each voice as a separate text-to-speech engine. After you add a voice to `./data/voices`, reload the provider.
+
+The provider sends no speed, so Music Assistant speaks at `DEFAULT_SPEED`.
 
 To load the models before a voice command, see `POST /v1/warmup` in the API section.
 
