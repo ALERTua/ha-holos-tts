@@ -22,6 +22,8 @@ The model runs in ONNX Runtime: an int8 model on the CPU, or a float32 model on 
 
 If you run the older StyleTTS2 containers (styletts2-ukrainian-openai-tts-api and patriotyk_styletts2_ukrainian_docker), read [Moving from StyleTTS2 to ha-holos-tts](docs/migrating-from-styletts2.md).
 
+###### [Цей документ українською](https://github-com.translate.goog/ALERTua/ha-holos-tts/blob/main/README.md?_x_tr_sl=en&_x_tr_tl=uk&_x_tr_hl=en&_x_tr_pto=wapp)
+
 ## Quick start
 
 1. Copy [docker-compose.yml](docker-compose.yml) and [.env.example](.env.example) to a folder.
