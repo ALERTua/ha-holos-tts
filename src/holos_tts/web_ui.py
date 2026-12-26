@@ -88,7 +88,8 @@ def create_ui(synthesizer: Synthesizer) -> gr.Blocks:
         with gr.Row():
             speak_button = gr.Button("Speak", variant="primary")
             verbalize_button = gr.Button("Verbalize")
-        audio = gr.Audio(label="Speech", type="numpy", interactive=False)
+        # the default "share" button uploads the speech to huggingface.co
+        audio = gr.Audio(label="Speech", type="numpy", interactive=False, buttons=["download"])
         speak_button.click(handle_speak, inputs=[text, voice, speed], outputs=audio, api_name="speak")
         # the words replace the text, so the user can edit them before "Speak"
         verbalize_button.click(handle_verbalize, inputs=text, outputs=text, api_name="verbalize")
