@@ -15,6 +15,7 @@ from wyoming.server import AsyncTcpServer
 
 from .config import Settings, SettingsError
 from .constants import CHUNK_CHARS, DISTRIBUTION_NAME, PROGRAM_NAME
+from .discovery import announce_wyoming
 from .openai_api import create_app
 from .synthesizer import Synthesizer
 from .wyoming_server import TtsEventHandler
@@ -63,6 +64,7 @@ async def main(settings: Settings) -> None:
             loop.add_signal_handler(sig, stop.set)
 
     wyoming = None
+    announcement = None
     if settings.wyoming_port:
         wyoming = AsyncTcpServer(settings.wyoming_host, settings.wyoming_port)
         await wyoming.start(partial(TtsEventHandler, synthesizer=synthesizer, version=_version()))
@@ -71,6 +73,8 @@ async def main(settings: Settings) -> None:
             settings.wyoming_host,
             settings.wyoming_port,
         )
+        # a task, because a slow Supervisor must not delay the HTTP server
+        announcement = asyncio.create_task(announce_wyoming(settings.wyoming_port), name="announce wyoming")
 
     http = None
     if settings.http_port:
@@ -97,6 +101,11 @@ async def main(settings: Settings) -> None:
         if http is not None:
             http.should_exit = True
             await http_task
+
+        if announcement is not None:
+            announcement.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await announcement
 
         if wyoming is not None:
             await wyoming.stop()

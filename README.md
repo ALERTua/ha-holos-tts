@@ -91,6 +91,8 @@ data:
 
 The Wyoming protocol has no speed field. Set the speed with `DEFAULT_SPEED`.
 
+If the server runs as a Home Assistant app under the Supervisor, it announces its Wyoming port to the Supervisor. For this, the app description must list the discovery service `wyoming`. Home Assistant then shows the server as discovered, and you can add it without the host and the port. In plain Docker, the server announces nothing, so add the integration with the steps above.
+
 ### OpenAI TTS integration
 
 The [openai_tts](https://github.com/sfortis/openai_tts) custom integration is an alternative to the Wyoming integration. It can set the speed for each request. Its versions from 3.10 need Home Assistant 2026.9.1 or later.

@@ -27,6 +27,7 @@ API and the measured memory and speed.
 |----------------------------------------------------------------|--------------------------------------------------------------------------------|
 | `src/holos_tts/__main__.py`                                    | starts the HTTP API and the Wyoming server in one process                      |
 | `src/holos_tts/config.py`                                      | `Settings`, read from environment variables                                    |
+| `src/holos_tts/discovery.py`                                   | announces the Wyoming port to the Home Assistant Supervisor                    |
 | `src/holos_tts/synthesizer.py`                                 | the main-process side of the worker: lock, warm-up, idle unload, cancel safety |
 | `src/holos_tts/worker.py`, `worker_entry.py`                   | the worker process that holds the three models                                 |
 | `src/holos_tts/text.py`                                        | sentence split, stress marks of the user, the verbalizer filter                |
