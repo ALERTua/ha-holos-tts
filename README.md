@@ -24,6 +24,18 @@ If you run the older StyleTTS2 containers (styletts2-ukrainian-openai-tts-api an
 
 ###### [Цей документ українською](https://github-com.translate.goog/ALERTua/ha-holos-tts/blob/main/README.md?_x_tr_sl=en&_x_tr_tl=uk&_x_tr_hl=en&_x_tr_pto=wapp)
 
+## Home Assistant app
+
+On Home Assistant OS, the store [ALERTua/ha-apps](https://github.com/ALERTua/ha-apps) gives the server as the app "Holos TTS". An app is the new name of an add-on.
+
+[![Add the store to your Home Assistant.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FALERTua%2Fha-apps)
+
+1. Press the button above. To add the store by hand, give the app store of Home Assistant the URL `https://github.com/ALERTua/ha-apps`.
+2. Install the app "Holos TTS", and start it. The first start downloads the models.
+3. Home Assistant shows "Holos TTS" as a discovered service of the Wyoming Protocol integration. Add it.
+
+The app runs the same image as the Docker Compose setup below. It supports only amd64, and it uses the processor only. The [page of the app](https://github.com/ALERTua/ha-apps/tree/main/holos_tts) gives the requirements: read it before the install. The [documentation](https://github.com/ALERTua/ha-apps/blob/main/holos_tts/DOCS.md) of the app explains the options, your own voices and the backups.
+
 ## Quick start
 
 1. Copy [docker-compose.yml](docker-compose.yml) and [.env.example](.env.example) to a folder.
