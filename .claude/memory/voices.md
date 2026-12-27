@@ -6,6 +6,7 @@ metadata:
 ---
 
 - `engine.load_voices` reads three sources in this order: the voices of the model, the CC0 voices, the files in `/data/voices`. A voice of a later source replaces a voice with the same name.
+- `VOICES_DIR` sets the folder of the voice files of the user. When it is not set or empty, the folder is `$DATA_DIR/voices`.
 - `VOICES_PATRIOTYK` and `VOICES_MORKON` turn off the voices of the model and the CC0 voices. A source that is off is not downloaded. The two names are a decision of the user. The model itself still comes from the repository of patriotyk when `VOICES_PATRIOTYK=0`.
 - An empty voice list makes `load_voices` raise `ValueError` with the names of both switches. The server does not stop: `__main__._warm_up` logs the error, and each request gets it.
 - An unknown voice name gets the default voice and a warning, not HTTP 400. The openai_tts integration of Home Assistant sends the voice "alloy" in a probe. With `VOICES_PATRIOTYK=0`, the default `Speaker_67` is not in the list, so the first voice of the list replaces it.

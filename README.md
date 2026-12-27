@@ -52,7 +52,7 @@ The container keeps all its files in `/data`. The file docker-compose.yml mounts
 | `/data/huggingface` | The models that the server downloads from Hugging Face. The verbalizer is 50 MB of them, 0.4 GB with `VERBALIZER_MODEL=gemma`, or 1.9 GB with `VERBALIZER_MODEL=m2m100`. |
 | `/data/stanza` | The stress model that the server downloads. |
 | `/data/cache` | Fast copies that the server makes from the downloaded models on the first start. |
-| `/data/voices` | Your extra voices. See "Your own voices". |
+| `/data/voices` | Your extra voices. `VOICES_DIR` can name another folder. See "Your own voices". |
 
 The downloaded models take about 0.85 GB in `huggingface` and `stanza` together. The cache takes about 100 MB. The total is about 0.95 GB. With `VERBALIZER_MODEL=gemma`, the models take about 1.2 GB, and the total is about 1.3 GB. With `VERBALIZER_MODEL=m2m100`, the models take about 2.5 GB, the cache about 570 MB, and the total is about 3.1 GB.
 
@@ -128,7 +128,7 @@ Music Assistant has the provider "OpenAI Text-to-speech". It is in the alpha sta
 1. In Music Assistant, add the provider "OpenAI Text-to-speech".
 2. For "API endpoint", enter `http://<host>:8000/v1`. The provider adds `/audio/speech` and `/audio/voices` to it.
 3. Leave "API key" empty. "Model" can stay `tts-1`. Keep "Audio format" at `mp3`, because the server does not support `aac`.
-4. Leave "Voices" empty. The provider reads the voices from `GET /v1/audio/voices` when it loads, and it shows each voice as a separate text-to-speech engine. After you add a voice to `./data/voices`, reload the provider.
+4. Leave "Voices" empty. The provider reads the voices from `GET /v1/audio/voices` when it loads, and it shows each voice as a separate text-to-speech engine. After you add a voice to `./data/voices` (or to your `VOICES_DIR` folder), reload the provider.
 
 The provider sends no speed, so Music Assistant speaks at `DEFAULT_SPEED`.
 
@@ -142,13 +142,13 @@ The server takes its voices from three sources. `GET /v1/audio/voices` gives the
 |---|---|---|---|
 | Voices of the model | 27: "Гаська Шиян" and "Speaker_0" to "Speaker_84" | `onnx-int8/voices.npz` of [HolosTTS](https://huggingface.co/patriotyk/HolosTTS) by patriotyk, commit [`fdd917a`](https://huggingface.co/patriotyk/HolosTTS/tree/fdd917a47933f8b2b79b50ee1c25a239b3f9e549/onnx-int8) | `VOICES_PATRIOTYK` |
 | CC0 voices | 29: 9 male, 14 female and 6 youth voices, for example "Чоловічий баритон · зрілий · теплий" | `voices.npz` of the dataset [holos-voices-uk-cc0](https://huggingface.co/datasets/Morkon/holos-voices-uk-cc0) by [Morkon](https://huggingface.co/Morkon), commit [`53a73a5`](https://huggingface.co/datasets/Morkon/holos-voices-uk-cc0/tree/53a73a51597c71d9f6cfa8dbda078632ced770d6) | `VOICES_MORKON` |
-| Your voices | each `.pt` or `.npy` file in `/data/voices` | you (see "Your own voices") | none |
+| Your voices | each `.pt` or `.npy` file in `/data/voices`, or in `VOICES_DIR` when you set it | you (see "Your own voices") | none |
 
 The sources have different licenses. Before you use a voice in public content, read "Voice licenses".
 
 Both switches are `1` by default. Set a switch to `0`, and the server does not download that source and does not show its voices. A voice from a later row of the table replaces a voice with the same name from an earlier row.
 
-If the server cannot download the CC0 voices, it writes the error to the log and works with the other voices. If no voice is left, for example with both switches at `0` and an empty `/data/voices`, each request fails with an error that names both switches.
+If the server cannot download the CC0 voices, it writes the error to the log and works with the other voices. If no voice is left, each request fails with an error that names both switches. An example is both switches at `0` and an empty `/data/voices` (or `VOICES_DIR`).
 
 With `VOICES_PATRIOTYK=0`, the default voice `Speaker_67` is not in the list. Then set `DEFAULT_VOICE` to a voice from the list. Otherwise the server takes the first voice of the list and writes a warning to the log.
 
@@ -159,7 +159,7 @@ You can add your own voices:
 1. Open the [HolosTTS demo](https://huggingface.co/spaces/patriotyk/HolosTTS).
 2. Upload a recording of the voice into "Аудіо промт (клонування голосу)".
 3. Download the `.pt` file of the style.
-4. Put the file into `./data/voices`. The file name is the voice name, for example `./data/voices/Мій голос.pt`.
+4. Put the file into `./data/voices`. The file name is the voice name, for example `./data/voices/Мій голос.pt`. If you set `VOICES_DIR`, put the file into the folder that you mount there instead.
 5. Restart the container.
 
 A `.npy` file with 256 numbers also works.
@@ -265,6 +265,7 @@ The file [.env.example](.env.example) explains each setting in plain words.
 | `THREADS` | `0` | CPU threads for each model. `0` uses the CPU limit of the container, rounded up, or the number of pinned cores, whichever is smaller. For example, `--cpus 4` gives 4 threads, and `--cpuset-cpus=1-3` (CPU pinning in Unraid) gives 3 threads. Without a limit and without pinning, it uses all cores. The server reads the limit on hosts with cgroup v2. | Set it when the host runs other heavy work, or when you want the server to use fewer cores. |
 | *Paths* | | | |
 | `DATA_DIR` | `/data` | Folder in the container for your voices (`voices`) and the cache (`cache`). The Dockerfile sets it. | Do not change it. Mount your host folder to `/data`. |
+| `VOICES_DIR` | `voices` in `DATA_DIR` | Folder in the container with your voice files (`.pt`, `.npy`). An empty value means the default. A missing folder is not an error. | Set it when your voice files are in another folder, for example a read-only mount. |
 | `HF_HOME` | `/data/huggingface` | Folder for the models that the server downloads. The download library reads it. The Dockerfile sets it. | Do not change it. |
 | `STANZA_RESOURCES_DIR` | `/data/stanza` | Folder for the stress model. The stress library reads it. The Dockerfile sets it. | Do not change it. |
 | `HF_TOKEN` | empty | Hugging Face access token. The download library reads it. | Set it when Hugging Face limits the downloads of the first start. See "Hugging Face token". |
