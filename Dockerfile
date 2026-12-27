@@ -2,6 +2,8 @@
 # Two images from one file:
 #   docker build -t holos-tts .                    CPU image (the default, the last stage)
 #   docker build -t holos-tts:cuda --target cuda . NVIDIA GPU image
+# DF020 matches the whole file, so only a global ignore covers it.
+# droast global ignore=DF020 reason="no USER: the start script needs root to prepare /data, then changes to PUID:PGID"
 ARG PYTHON_VERSION=3.12
 # empty: the newest uv; a version such as 0.12.20: that uv
 ARG UV_VERSION=
@@ -113,6 +115,8 @@ ENV \
     PYTHONIOENCODING=utf-8 \
     LANG=C.UTF-8 \
     HOME=/tmp \
+    PUID=$PUID \
+    PGID=$PGID \
     APP_DIR=$APP_DIR \
     DATA_DIR=/data \
     HF_HOME=/data/huggingface \
@@ -160,8 +164,6 @@ FROM runtime AS cuda
 
 ARG APP_DIR
 ARG PYTHON_VERSION
-ARG PUID
-ARG PGID
 
 # CTranslate2 of the verbalizer finds the CUDA 12 cuBLAS of the pip packages through this path.
 # ONNX Runtime loads its own CUDA libraries by itself.
@@ -181,15 +183,11 @@ COPY --from=builder-cuda $APP_DIR/locked $APP_DIR/locked
 # The project goes into its own small layer, so a change of the code does not push the dependencies again.
 RUN uv pip install --python $APP_DIR/.venv --no-deps --no-cache --offline --compile-bytecode $APP_DIR/locked/ha_holos_tts-*.whl
 
-USER ${PUID}:${PGID}
-
 
 # -----------------------------------------------------------------
 FROM runtime AS cpu
 
 ARG APP_DIR
-ARG PUID
-ARG PGID
 
 ENV DEVICE=cpu
 
@@ -199,5 +197,3 @@ COPY --link --from=deps-cpu --exclude=lib $APP_DIR/.venv $APP_DIR/.venv
 COPY --from=builder-cpu $APP_DIR/locked $APP_DIR/locked
 
 RUN uv pip install --python $APP_DIR/.venv --no-deps --no-cache --offline --compile-bytecode $APP_DIR/locked/ha_holos_tts-*.whl
-
-USER ${PUID}:${PGID}
