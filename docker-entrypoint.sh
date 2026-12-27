@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 # Start command of the image.
+# If $DATA_DIR/options.json exists, it first makes an environment variable from each option of that file.
+# The Home Assistant Supervisor writes this file. Its variable replaces the container variable of the same name.
 # Without UV_OVERRIDE, it runs the command at once with the packages of the image in $APP_DIR/.venv.
 # With UV_OVERRIDE, it installs the locked requirements of the image with the overrides into $DATA_DIR/venv,
 # and runs the command from that venv. uv reads UV_EXTRA_INDEX_URL and the other UV_* variables by itself.
 set -euo pipefail
+
+options_file="${DATA_DIR}/options.json"
+if [[ -f "${options_file}" && -r "${options_file}" ]]; then
+  # set -e sees a failure of python only in an assignment of its own, not inside the argument of eval
+  options_env="$(python -m holos_tts.app_options "${options_file}")"
+  eval "${options_env}"
+fi
 
 if [[ -n "${UV_OVERRIDE:-}" && ! -f "${UV_OVERRIDE}" ]]; then
   echo "WARNING: UV_OVERRIDE file not found: ${UV_OVERRIDE}. The server starts with the packages of the image." >&2

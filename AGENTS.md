@@ -36,6 +36,7 @@ API and the measured memory and speed.
 | `src/holos_tts/stanza_cache.py`                                | fast copy of the stanza word vectors                                           |
 | `src/holos_tts/cache_files.py`                                 | the atomic write of the cache files                                            |
 | `src/holos_tts/memory.py`                                      | glibc heap settings for the model loads                                        |
+| `src/holos_tts/app_options.py`                                 | turns the options file of a Home Assistant app into `export` lines             |
 | `src/holos_tts/openai_api.py`, `wyoming_server.py`, `audio.py` | the two interfaces and the audio formats                                       |
 | `tests/`                                                       | pytest suite; `fake_worker.py` holds the fake worker processes                 |
 | `Dockerfile`                                                   | targets `cpu` (default) and `cuda`                                             |
