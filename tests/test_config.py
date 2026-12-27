@@ -109,6 +109,18 @@ def test_values_from_env():
     assert settings.voices_dir == Path("/srv/tts/voices")
 
 
+@pytest.mark.parametrize("env", [{}, {"VOICES_DIR": ""}])
+def test_voices_dir_follows_the_data_dir_without_a_voices_dir_value(env):
+    settings = Settings.from_env({"DATA_DIR": "/srv/tts", **env})
+    assert settings.voices_dir == Path("/srv/tts/voices")
+
+
+def test_voices_dir_from_env_wins_over_the_data_dir():
+    settings = Settings.from_env({"DATA_DIR": "/srv/tts", "VOICES_DIR": "/config/voices"})
+    assert settings.voices_dir == Path("/config/voices")
+    assert settings.cache_dir == Path("/srv/tts/cache")
+
+
 @pytest.mark.parametrize("empty", ["", "  "])
 def test_empty_device_values_give_the_defaults(empty):
     settings = Settings.from_env({"DEVICE": empty, "VERBALIZER_DEVICE": empty})

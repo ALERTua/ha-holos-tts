@@ -164,13 +164,18 @@ def _log_level(env: Mapping[str, str], name: str, *, default: str) -> str:
 
 @dataclass(frozen=True)
 class Settings:
-    """Server settings. Each field has the environment variable of the same name in upper case."""
+    """
+    Server settings. Each field has the environment variable of the same name in upper case.
+
+    The one exception: VOICES_DIR sets the field voices_dir_override.
+    """
 
     http_host: str = "0.0.0.0"  # noqa: S104 - the server runs in a container and must be reachable
     http_port: int = 8000
     wyoming_host: str = "0.0.0.0"  # noqa: S104
     wyoming_port: int = 10200
     data_dir: Path = field(default_factory=lambda: Path("/data"))
+    voices_dir_override: Path | None = None
     device: str = "cpu"
     verbalizer_device: str = "cpu"
     verbalizer_model: str = "lilnormalizer"
@@ -190,7 +195,7 @@ class Settings:
     @property
     def voices_dir(self) -> Path:
         """Folder with extra voice files that the user adds."""
-        return self.data_dir / "voices"
+        return self.voices_dir_override or self.data_dir / "voices"
 
     @property
     def cache_dir(self) -> Path:
@@ -210,6 +215,8 @@ class Settings:
             wyoming_host=env.get("WYOMING_HOST", defaults.wyoming_host),
             wyoming_port=_int(env, "WYOMING_PORT", default=defaults.wyoming_port),
             data_dir=Path(env.get("DATA_DIR", str(defaults.data_dir))),
+            # an empty value must not become the path "."
+            voices_dir_override=Path(env["VOICES_DIR"]) if env.get("VOICES_DIR") else defaults.voices_dir_override,
             device=device,
             verbalizer_device=_choice(env, "VERBALIZER_DEVICE", default=device, choices=DEVICES),
             verbalizer_model=_choice(
