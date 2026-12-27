@@ -7,6 +7,8 @@ Read this index from the top. A line with no link is the full rule.
 - Do not change production code to make a test pass. Put the difference into the test code.
 - Fix a type error instead of a `# ty: ignore` comment. An ignore that stays must give its reason on the same line.
 - After a change of the engine, the verbalizer or the text pipeline, transcribe the speech with an STT model and compare the words. A waveform comparison does not show broken speech. The STT model drops most numbers, so judge the result by the words.
+- When no speech recognizer answers, measure the length and the level of the audio with ffmpeg. Tell the user that nobody checked the words.
+- The server also ships as the Home Assistant app "Holos TTS" of the store `ALERTua/ha-apps`. The store holds only the description. When you change an option name or a default in `config.py`, the store needs a matching change of `holos_tts/config.yaml`, `holos_tts/translations/en.yaml`, `holos_tts/translations/uk.yaml` and `holos_tts/DOCS.md`.
 - [Models and pins](models.md) — before you change a model, a model revision, the verbalizer, the stress model or the text pipeline, read this file.
 - [Loudness](loudness.md) — before you change the level of the audio, the loudness meter, the limiter, `TARGET_LOUDNESS` or a path that gives audio to gradio, read this file.
 - [Voices](voices.md) — before you change a voice source, a voice pin, the voice switches, the voice list or the voice text of the README, read this file.

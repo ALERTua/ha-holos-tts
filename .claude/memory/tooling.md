@@ -10,6 +10,7 @@ metadata:
 - CI installs with `uv sync --locked --extra cpu`, so a `uv.lock` that does not agree with `pyproject.toml` stops CI.
 - `[tool.ty.environment]` sets `python-platform = "linux"`, because the server runs on Linux. On Windows, ty types `multiprocessing.Pipe` as `PipeConnection` and reports errors that do not exist on Linux.
 - `[tool.ty.src]` includes `src` only. The tests use fakes and wrong values on purpose.
+- The text lint of the agent reports many hits in the older lines of `README.md`. Fix only the lines that you change.
 - The droast hook builds droast with cargo on its first run.
 - pre-commit has no pytest hook. CI runs the tests before it builds the images.
 - The coverage gate is 85 %. Coverage does not see the code that runs in the spawned worker process.
