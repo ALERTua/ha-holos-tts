@@ -9,6 +9,7 @@ metadata:
 - The image has no `USER`. As root, `docker-entrypoint.sh` runs itself again with `setpriv` as `PUID:PGID`. Before that, it does `chown -R` on `/data` only if `/data/options.json` of the Home Assistant Supervisor exists.
 - Keep the guard for `PUID=0` in `docker-entrypoint.sh`. Without it, the script starts itself with no end.
 - As root, `docker-entrypoint.sh` stops with an error when `PUID` or `PGID` is not a number. A name such as `root` would pass the guard for `PUID=0`.
+- Keep the write test before `setpriv` in `docker-entrypoint.sh`. When root can write `/data` and `PUID:PGID` cannot, the script keeps root and prints a warning. Without it, a container that a user starts with `--user 0:0` for a data folder of root loses its write access. A root that cannot write `/data` either, as on a read-only mount, still changes to `PUID:PGID`.
 - A start with `--cap-drop ALL` and no `--user` fails at `setpriv`.
 - `.dockerignore` is a list of the allowed files. Each file that the Dockerfile copies must be on that list. `pyproject.toml` names `README.md` as the readme, so the build needs it. The droast hook reports a missing file as DF077.
 - The final stage copies the venv of the stage `deps-cpu` or `deps-cuda`, which has the dependencies without the project. Then `uv pip install` puts the project wheel from `locked/` into its own small layer. A change of `src` or `README.md` thus does not change the layer of the dependencies (2.5 GB in `cuda`), and a push does not send it again. Do not copy the venv of a stage that also has the project.

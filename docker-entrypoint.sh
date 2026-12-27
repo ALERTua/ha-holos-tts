@@ -4,6 +4,7 @@
 # The Home Assistant Supervisor writes this file. Its variable replaces the container variable of the same name.
 # As root with a PUID other than 0, it then runs itself again as the user PUID:PGID, which does the rest.
 # Before that, only when $DATA_DIR/options.json exists, it gives the whole $DATA_DIR to PUID:PGID.
+# If root can write $DATA_DIR and PUID:PGID cannot, it keeps root and prints a warning.
 # Without UV_OVERRIDE, it runs the command at once with the packages of the image in $APP_DIR/.venv.
 # With UV_OVERRIDE, it installs the locked requirements of the image with the overrides into $DATA_DIR/venv,
 # and runs the command from that venv. uv reads UV_EXTRA_INDEX_URL and the other UV_* variables by itself.
@@ -33,7 +34,13 @@ if [[ "$(id -u)" == 0 ]] && (( 10#${puid} != 0 )); then
   if [[ -f "${options_file}" ]]; then
     chown -R "${puid}:${pgid}" "${DATA_DIR}"
   fi
-  exec setpriv --reuid "${puid}" --regid "${pgid}" --clear-groups "$0" "$@"
+  # root can write a folder that PUID cannot write: such a container ran its server as root before, so it keeps root
+  if [[ -w "${DATA_DIR}" ]] && ! setpriv --reuid "${puid}" --regid "${pgid}" --clear-groups test -w "${DATA_DIR}"; then
+    echo "WARNING: ${puid}:${pgid} cannot write ${DATA_DIR}, so the server runs as root." \
+      "To run it as ${puid}:${pgid}, give ${DATA_DIR} to that user. To keep root without this warning, set PUID=0." >&2
+  else
+    exec setpriv --reuid "${puid}" --regid "${pgid}" --clear-groups "$0" "$@"
+  fi
 fi
 
 if [[ -n "${UV_OVERRIDE:-}" && ! -f "${UV_OVERRIDE}" ]]; then
